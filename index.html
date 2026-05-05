@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LottoFlow AI - ระบบจัดการคิวอัจฉริยะ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'IBM Plex Sans Thai', sans-serif;
+            background-color: #f8fafc;
+        }
+        .glass-morphism {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .ai-gradient {
+            background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+        }
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .animate-pulse-soft {
+            animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 ai-gradient rounded-lg flex items-center justify-center text-white">
+                    <i class="fas fa-robot text-sm"></i>
+                </div>
+                <span class="font-bold text-xl text-slate-800">LottoFlow <span class="text-blue-600">AI</span></span>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="switchTab('user')" id="btn-user" class="px-4 py-2 rounded-full text-sm font-semibold transition-all bg-blue-100 text-blue-700">สำหรับผู้ใช้</button>
+                <button onclick="switchTab('admin')" id="btn-admin" class="px-4 py-2 rounded-full text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100">หลังบ้าน (Admin)</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Content Area -->
+    <main class="max-w-4xl mx-auto p-6 mt-8">
+        
+        <!-- USER SEARCH SECTION -->
+        <section id="user-section" class="space-y-8">
+            <div class="text-center space-y-4 py-10">
+                <h1 class="text-4xl font-bold text-slate-900">ค้นหาลำดับการรับสลาก</h1>
+                <p class="text-slate-500">พิมพ์ชื่อ-นามสกุลของคุณ เพื่อตรวจสอบลำดับคิว</p>
+            </div>
+
+            <div class="glass-morphism p-8 rounded-3xl shadow-xl border border-blue-100">
+                <div class="relative group">
+                    <input type="text" id="user-search-input" 
+                        placeholder="กรอกชื่อ หรือ นามสกุล..." 
+                        class="w-full pl-14 pr-40 py-5 bg-slate-50 border-2 border-slate-200 rounded-2xl text-xl focus:border-blue-500 focus:ring-0 transition-all outline-none">
+                    <i class="fas fa-search absolute left-6 top-1/2 -translate-y-1/2 text-slate-400 text-xl group-focus-within:text-blue-500"></i>
+                    <button onclick="handleUserSearch()" class="absolute right-3 top-1/2 -translate-y-1/2 ai-gradient text-white px-8 py-3 rounded-xl font-bold hover:shadow-lg transition-all active:scale-95">
+                        ค้นหาด้วย ✨ AI
+                    </button>
+                </div>
+                <div class="flex justify-between items-center mt-4 px-2">
+                    <p class="text-xs text-slate-400"><i class="fas fa-info-circle mr-1"></i> ระบบ AI รองรับการค้นหาแม้สะกดผิดเล็กน้อย</p>
+                    <button onclick="askGeminiHelp()" class="text-xs text-blue-600 font-semibold hover:underline">ต้องการความช่วยเหลือจาก ✨ Gemini?</button>
+                </div>
+            </div>
+
+            <!-- User Result Placeholder -->
+            <div id="search-result" class="hidden animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <!-- Result will be injected here -->
+            </div>
+
+            <!-- Gemini Chat Assistant (User Side) -->
+            <div id="gemini-chat-container" class="hidden bg-slate-100 rounded-2xl p-4 border border-slate-200">
+                <div class="flex items-center gap-2 mb-3">
+                    <div class="w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center text-white text-[10px]">
+                        <i class="fas fa-magic"></i>
+                    </div>
+                    <span class="text-sm font-bold text-slate-700">Gemini Assistant</span>
+                </div>
+                <div id="gemini-chat-content" class="text-sm text-slate-600 italic">
+                    กำลังประมวลผลคำแนะนำให้คุณ...
+                </div>
+            </div>
+        </section>
+
+        <!-- ADMIN DASHBOARD SECTION -->
+        <section id="admin-section" class="hidden space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800">จัดการฐานข้อมูลรายชื่อ</h2>
+                    <p class="text-sm text-slate-500">ข้อมูลปัจจุบันมีทั้งหมด <span id="data-count" class="font-bold text-blue-600">0</span> รายชื่อ</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="generateAIReport()" class="bg-indigo-50 text-indigo-700 border border-indigo-100 px-4 py-2 rounded-lg text-sm font-bold hover:bg-indigo-100 shadow-sm">
+                        <i class="fas fa-chart-pie mr-2"></i> วิเคราะห์ข้อมูล ✨ AI
+                    </button>
+                    <button onclick="showModal('manual')" class="bg-white border border-slate-200 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-slate-50 shadow-sm"><i class="fas fa-plus mr-2 text-blue-500"></i>เพิ่มรายชื่อ</button>
+                    <button onclick="showModal('import')" class="ai-gradient text-white px-4 py-2 rounded-lg text-sm font-semibold hover:opacity-90 shadow-sm"><i class="fas fa-file-import mr-2"></i>นำเข้าไฟล์ ✨ AI Extract</button>
+                </div>
+            </div>
+
+            <!-- AI Summary Card -->
+            <div id="ai-summary-container" class="hidden bg-gradient-to-r from-indigo-500 to-blue-600 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
+                <div class="relative z-10">
+                    <div class="flex justify-between items-start">
+                        <h3 class="font-bold text-lg mb-2 flex items-center gap-2">
+                            <i class="fas fa-sparkles"></i> สรุปผลวิเคราะห์โดย Gemini
+                        </h3>
+                        <button onclick="document.getElementById('ai-summary-container').classList.add('hidden')" class="text-white/50 hover:text-white">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div id="ai-summary-text" class="text-sm leading-relaxed opacity-90">
+                        <!-- AI Analysis here -->
+                    </div>
+                </div>
+                <i class="fas fa-brain absolute -right-4 -bottom-4 text-white/10 text-8xl"></i>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <table class="w-full text-left">
+                    <thead class="bg-slate-50 border-b border-slate-200">
+                        <tr>
+                            <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase">ลำดับที่</th>
+                            <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase">ชื่อ-นามสกุล</th>
+                            <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase text-center">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-table-body" class="divide-y divide-slate-100">
+                        <!-- Data rows here -->
+                    </tbody>
+                </table>
+                <div id="no-data" class="p-10 text-center text-slate-400 hidden">
+                    ไม่มีข้อมูลในระบบ กรุณาเพิ่มข้อมูลใหม่
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL: MANUAL ADD -->
+    <div id="modal-manual" class="fixed inset-0 bg-slate-900/50 hidden z-[60] flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6">
+            <h3 class="text-xl font-bold mb-4">เพิ่มรายชื่อตัวแทน</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อ-นามสกุล</label>
+                    <input type="text" id="manual-name" class="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ลำดับที่</label>
+                    <input type="number" id="manual-rank" class="w-full p-3 border border-slate-200 rounded-xl outline-none">
+                </div>
+            </div>
+            <div class="flex gap-2 mt-6">
+                <button onclick="hideModal('manual')" class="flex-1 py-3 text-slate-500 font-semibold">ยกเลิก</button>
+                <button onclick="addManualEntry()" class="flex-1 py-3 ai-gradient text-white rounded-xl font-bold">บันทึกข้อมูล</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: IMPORT FILE -->
+    <div id="modal-import" class="fixed inset-0 bg-slate-900/50 hidden z-[60] flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6">
+            <div class="flex items-center gap-2 mb-2">
+                <h3 class="text-xl font-bold">นำเข้าข้อมูลด้วย ✨ Gemini</h3>
+            </div>
+            <p class="text-sm text-slate-500 mb-6">วางข้อความจากประกาศอะไรก็ได้ AI จะช่วยสกัด ลำดับ และ ชื่อ ให้ทันที</p>
+            
+            <div class="space-y-4">
+                <textarea id="import-text" rows="6" 
+                    placeholder="วางข้อมูล เช่น:&#10;1. นายสมชาย ดีใจ&#10;2. นางสาวใจดี มีสุข"
+                    class="w-full p-4 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm"></textarea>
+                
+                <div id="ai-loading" class="hidden py-4 text-center">
+                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-blue-500 border-t-transparent"></div>
+                    <p class="text-sm text-blue-600 font-bold mt-2 animate-pulse-soft">Gemini กำลังประมวลผลข้อมูล...</p>
+                </div>
+            </div>
+
+            <div class="flex gap-2 mt-6">
+                <button onclick="hideModal('import')" id="import-cancel" class="flex-1 py-3 text-slate-500 font-semibold">ยกเลิก</button>
+                <button onclick="processGeminiImport()" id="import-btn" class="flex-1 py-3 ai-gradient text-white rounded-xl font-bold">เริ่มดึงข้อมูล ✨</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICATION -->
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-full shadow-2xl opacity-0 transition-opacity pointer-events-none z-[100]">
+        บันทึกข้อมูลสำเร็จ
+    </div>
+
+    <script>
+        const apiKey = ""; 
+        const modelName = "gemini-2.5-flash-preview-09-2025";
+
+        let database = [
+            { name: "นายจุลจักร ยี่ละหมัด", rank: 1 },
+            { name: "นางสมศรี รักการดี", rank: 45 },
+            { name: "นายวิชัย ใจบุญ", rank: 120 }
+        ];
+
+        async function callGemini(prompt, systemPrompt = "You are an assistant for LottoFlow.") {
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: prompt }] }],
+                            systemInstruction: { parts: [{ text: systemPrompt }] }
+                        })
+                    });
+                    const data = await response.json();
+                    return data.candidates?.[0]?.content?.parts?.[0]?.text;
+                } catch (e) {
+                    await new Promise(r => setTimeout(r, Math.pow(2, i) * 1000));
+                }
+            }
+            throw new Error("Gemini API Connection Failed");
+        }
+
+        function switchTab(tab) {
+            const userSec = document.getElementById('user-section');
+            const adminSec = document.getElementById('admin-section');
+            const btnUser = document.getElementById('btn-user');
+            const btnAdmin = document.getElementById('btn-admin');
+
+            if (tab === 'user') {
+                userSec.classList.remove('hidden');
+                adminSec.classList.add('hidden');
+                btnUser.className = "px-4 py-2 rounded-full text-sm font-semibold transition-all bg-blue-100 text-blue-700";
+                btnAdmin.className = "px-4 py-2 rounded-full text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100";
+            } else {
+                userSec.classList.add('hidden');
+                adminSec.classList.remove('hidden');
+                btnAdmin.className = "px-4 py-2 rounded-full text-sm font-semibold transition-all bg-blue-100 text-blue-700";
+                btnUser.className = "px-4 py-2 rounded-full text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100";
+                renderAdminTable();
+            }
+        }
+
+        // --- GEMINI POWERED FEATURES ---
+
+        async function processGeminiImport() {
+            const text = document.getElementById('import-text').value;
+            if (!text) return;
+
+            const loading = document.getElementById('ai-loading');
+            const btn = document.getElementById('import-btn');
+            const cancelBtn = document.getElementById('import-cancel');
+
+            loading.classList.remove('hidden');
+            btn.disabled = true;
+            cancelBtn.classList.add('hidden');
+
+            const systemPrompt = `Extract lottery queue data into a valid JSON array of objects.
+            Each object MUST have: "name" (string, with prefix like นาย/นาง), "rank" (number).
+            Ignore time information if present.
+            Respond ONLY with the raw JSON array. No code blocks.`;
+
+            try {
+                const result = await callGemini(text, systemPrompt);
+                const cleanedJson = result.replace(/```json|```/g, '').trim();
+                const newEntries = JSON.parse(cleanedJson);
+
+                if (Array.isArray(newEntries)) {
+                    database = [...database, ...newEntries];
+                    showToast(`✨ AI นำเข้าสำเร็จ ${newEntries.length} รายการ`);
+                    hideModal('import');
+                    renderAdminTable();
+                }
+            } catch (err) {
+                alert("ไม่สามารถประมวลผลได้ กรุณาลองใหม่อีกครั้ง");
+            } finally {
+                loading.classList.add('hidden');
+                btn.disabled = false;
+                cancelBtn.classList.remove('hidden');
+                document.getElementById('import-text').value = '';
+            }
+        }
+
+        async function generateAIReport() {
+            const summaryContainer = document.getElementById('ai-summary-container');
+            const summaryText = document.getElementById('ai-summary-text');
+            
+            summaryContainer.classList.remove('hidden');
+            summaryText.innerHTML = `<i class="fas fa-spinner animate-spin"></i> กำลังวิเคราะห์...`;
+
+            const dataString = JSON.stringify(database);
+            const prompt = `Analyze this list of names and ranks: ${dataString}. Provide a very short summary in Thai about the total volume and any observations.`;
+
+            try {
+                const report = await callGemini(prompt);
+                summaryText.innerText = report;
+            } catch (err) {
+                summaryText.innerText = "ขัดข้องในการโหลดข้อมูล";
+            }
+        }
+
+        async function askGeminiHelp() {
+            const chatContainer = document.getElementById('gemini-chat-container');
+            const chatContent = document.getElementById('gemini-chat-content');
+            const userInput = document.getElementById('user-search-input').value;
+
+            chatContainer.classList.remove('hidden');
+            chatContent.innerHTML = `<i class="fas fa-circle-notch animate-spin mr-2"></i> กำลังคิดคำแนะนำ...`;
+
+            const prompt = `User search for: "${userInput}". Give polite Thai advice on what to do if they can't find their rank.`;
+
+            try {
+                const response = await callGemini(prompt);
+                chatContent.innerText = response;
+            } catch (err) {
+                chatContent.innerText = "ขออภัย Gemini ขัดข้องชั่วคราว";
+            }
+        }
+
+        // Standard Functions
+        function handleUserSearch() {
+            const input = document.getElementById('user-search-input').value.trim().toLowerCase();
+            const resultDiv = document.getElementById('search-result');
+            
+            if (!input) return;
+
+            const found = database.find(item => 
+                item.name.toLowerCase().includes(input) || 
+                input.includes(item.name.toLowerCase())
+            );
+
+            resultDiv.classList.remove('hidden');
+            if (found) {
+                resultDiv.innerHTML = `
+                    <div class="bg-white p-8 rounded-3xl shadow-xl border-t-8 border-blue-500 space-y-6">
+                        <div class="flex items-center justify-between">
+                            <span class="bg-blue-100 text-blue-600 px-4 py-1 rounded-full font-bold text-sm">✨ AI MATCHED</span>
+                        </div>
+                        <div class="py-4 text-center">
+                            <p class="text-slate-400 text-sm mb-2 uppercase tracking-wider font-bold">ชื่อตัวแทน</p>
+                            <h3 class="text-3xl font-bold text-slate-800 mb-6">${found.name}</h3>
+                            <div class="inline-block bg-slate-50 px-10 py-6 rounded-3xl">
+                                <p class="text-slate-400 text-sm mb-1 uppercase font-bold">ลำดับคิวของคุณ</p>
+                                <h3 class="text-6xl font-black text-blue-600">${found.rank}</h3>
+                            </div>
+                        </div>
+                        <div class="bg-blue-50 p-4 rounded-2xl flex items-center gap-4">
+                            <i class="fas fa-info-circle text-blue-400 text-2xl"></i>
+                            <p class="text-blue-700 text-sm font-medium">กรุณาแจ้งลำดับนี้ต่อเจ้าหน้าที่เมื่อถึงจุดรับสลาก</p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                resultDiv.innerHTML = `
+                    <div class="bg-white p-10 rounded-3xl shadow-xl text-center border-t-8 border-red-400">
+                        <i class="fas fa-user-times text-red-400 text-3xl mb-4"></i>
+                        <h3 class="text-2xl font-bold text-slate-800">ไม่พบรายชื่อ</h3>
+                        <p class="text-slate-500 mt-2">กรุณาตรวจสอบการสะกดชื่อ-นามสกุล อีกครั้ง</p>
+                    </div>
+                `;
+            }
+            resultDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function renderAdminTable() {
+            const body = document.getElementById('admin-table-body');
+            const noData = document.getElementById('no-data');
+            const counter = document.getElementById('data-count');
+            body.innerHTML = '';
+            counter.innerText = database.length;
+
+            if (database.length === 0) {
+                noData.classList.remove('hidden');
+                return;
+            }
+
+            noData.classList.add('hidden');
+            database.sort((a,b) => a.rank - b.rank).forEach((item, index) => {
+                const row = document.createElement('tr');
+                row.className = "hover:bg-slate-50 transition-colors";
+                row.innerHTML = `
+                    <td class="px-6 py-4 font-bold text-blue-600">#${item.rank}</td>
+                    <td class="px-6 py-4 font-semibold text-slate-700">${item.name}</td>
+                    <td class="px-6 py-4 text-center">
+                        <button onclick="deleteEntry(${index})" class="text-slate-300 hover:text-red-500">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </td>
+                `;
+                body.appendChild(row);
+            });
+        }
+
+        function showModal(type) { document.getElementById(`modal-${type}`).classList.remove('hidden'); }
+        function hideModal(type) { document.getElementById(`modal-${type}`).classList.add('hidden'); }
+
+        function addManualEntry() {
+            const name = document.getElementById('manual-name').value;
+            const rank = parseInt(document.getElementById('manual-rank').value);
+
+            if (name && rank) {
+                database.push({ name, rank });
+                showToast("บันทึกสำเร็จ");
+                hideModal('manual');
+                renderAdminTable();
+                document.getElementById('manual-name').value = '';
+                document.getElementById('manual-rank').value = '';
+            }
+        }
+
+        function deleteEntry(index) {
+            database.splice(index, 1);
+            renderAdminTable();
+            showToast("ลบข้อมูลแล้ว");
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.style.opacity = '1';
+            setTimeout(() => { toast.style.opacity = '0'; }, 3000);
+        }
+
+        renderAdminTable();
+    </script>
+</body>
+</html>
